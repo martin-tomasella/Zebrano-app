@@ -1,5 +1,8 @@
 # Changelog
 
+## v14 — 07/12/2026
+- **Render fotorrealista desde el dibujo aprobado:** con las 4 esquinas marcadas, cada pared tiene el botón "Render fotorrealista". El cotizador (v86, accion `fotorrealista`) manda la foto con el dibujo exacto a la IA con intensidad baja (Cloudflare gratis, después Gemini y kontext) y la app muestra el resultado recortado a la silueta del mueble sobre la foto original, así el fondo queda idéntico. Selector "Dibujo exacto / Fotorrealista" para comparar.
+
 ## v13 — 07/12/2026
 - **Render exacto sobre la foto del lugar (sin IA):** en el paso Render de Nuevo trabajo, cada foto de pared muestra el mueble dibujado en perspectiva con sus medidas, puertas, cajones y hueco de microondas reales (secciones de abajo hacia arriba). Se tocan una vez las 4 esquinas de donde va el mueble (abajo a la altura del piso) y quedan guardadas (cotizador v85, `guardar_puntos`). Sin costo y sin límite de vueltas; la IA cambiaba puertas y medidas.
 
