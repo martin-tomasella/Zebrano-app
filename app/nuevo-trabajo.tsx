@@ -9,6 +9,8 @@ import { SvgXml } from 'react-native-svg';
 import { supabase, cotizador } from '@/lib/supabase';
 import { tomarFoto, elegirFotos, girar, type Foto } from '@/lib/imagen';
 import VistaPrevia, { useVistaPrevia, useAlCostado } from '@/components/VistaPrevia';
+import DibujoSobreFoto from '@/components/DibujoSobreFoto';
+import type { Pt, Seccion } from '@/lib/dibujo';
 import { useDictado } from '@/lib/voz';
 import { useTema, radius } from '@/lib/theme';
 import { Pantalla, Vidrio, T, Boton, Segmentado, Pasos, Campo, Selector, Chips, Contador, Aviso, Cargando, Icono, ars, usd } from '@/components/ui';
@@ -20,7 +22,7 @@ const ETAPAS_MO = ['corte', 'canteado', 'armado', 'terminacion', 'instalacion'] 
 const TERMINACIONES = [{ valor: 'sin definir', texto: 'Sin definir (preguntar)' }, { valor: 'melamina', texto: 'Melamina (sin pintar)' }, { valor: 'laqueado sintetico', texto: 'Laqueado sintético' }, { valor: 'laqueado al agua', texto: 'Laqueado al agua' }, { valor: 'lustrado', texto: 'Lustrado poliuretano' }];
 const MAX_FOTOS = 6;
 
-interface Modulo { nombre: string; familia: string; ancho_mm: number; alto_mm: number; prof_mm: number; puertas: number; cajones: number; estantes: number; frentes: string; patas: number; zocalo_mm: number; terminaciones: number; cantidad: number; material: string }
+interface Modulo { nombre: string; familia: string; ancho_mm: number; alto_mm: number; prof_mm: number; puertas: number; cajones: number; estantes: number; frentes: string; patas: number; zocalo_mm: number; terminaciones: number; cantidad: number; material: string; pared?: string; secciones?: Seccion[] }
 interface ManoObra { etapa: string; horas_estimadas: number; operarios: number }
 interface Resumen { precioSugerido?: number; precioUsd?: number; tcUsd?: number; costoTotal?: number; margen?: number; documento_url?: string; version?: number }
 interface Persona { id: string; nombre: string; apellido?: string | null; telefono?: string | null; email?: string | null; tipo_trabajo?: string | null; descripcion_proyecto?: string | null }
@@ -56,6 +58,8 @@ export default function NuevoTrabajo() {
   const [preguntas, setPreguntas] = useState<string[]>([]);
   const [svg, setSvg] = useState<string | null>(null);
   const [render, setRender] = useState<string | null>(null);
+  // v13: con fotos del lugar el cotizador no genera imagen; se dibuja el diseño exacto sobre cada foto
+  const [dibujo, setDibujo] = useState<{ fotos: string[]; sup: Record<string, Pt[] | null> } | null>(null);
   const [cambio, setCambio] = useState('');
   const [cot, setCot] = useState<{ respuesta: string; resumen?: Resumen } | null>(null);
   const [ot, setOt] = useState<{ respuesta?: string } | null>(null);
@@ -98,8 +102,10 @@ export default function NuevoTrabajo() {
     if (!conCambio) await guardar();
     setPaso(2);
     try {
-      const d = await cotizador<{ render_url: string }>({ accion: 'render', sesion_id: sid, cambio: conCambio ? cambio : undefined });
-      setRender(d.render_url); setCambio('');
+      const d = await cotizador<{ render_url: string | null; dibujo?: boolean; fotos_lugar?: string[]; superposicion?: Record<string, Pt[] | null> }>({ accion: 'render', sesion_id: sid, cambio: conCambio ? cambio : undefined });
+      if (d.dibujo) { setDibujo({ fotos: d.fotos_lugar ?? [], sup: d.superposicion ?? {} }); setRender(null); }
+      else { setDibujo(null); setRender(d.render_url); }
+      setCambio('');
     } catch (e) { setError(`${(e as Error).message} Podés cotizar igual.`); }
   });
   const cotizar = (guardarAntes: boolean) => correr('Calculando materiales, herrajes y mano de obra…', async () => {
@@ -244,7 +250,17 @@ export default function NuevoTrabajo() {
         <Boton tipo="secundario" texto="Cotizar sin render" disabled={!!ocupado || !modulos.length} onPress={() => cotizar(true)} />
       </>}
 
-      {paso === 2 && <Vidrio style={{ gap: 12 }}>
+      {paso === 2 && dibujo && <Vidrio style={{ gap: 16 }}>
+        {dibujo.fotos.map((u, i) => {
+          const paredes = [...new Set(modulos.map((m) => m.pared || ''))];
+          const ms = dibujo.fotos.length === 1 ? modulos : modulos.filter((m) => (m.pared || '') === paredes[i]);
+          return ms.length ? <DibujoSobreFoto key={u} sid={sid} url={u} mods={ms} n={i + 1} puntosIni={dibujo.sup[u]} /> : null;
+        })}
+        <Boton icono="calculator-variant-outline" texto="Cotizar" disabled={!!ocupado} onPress={() => cotizar(false)} />
+        <T v="chico">Para cambiar puertas, cajones o medidas volvé al paso 2: el dibujo sale del diseño.</T>
+      </Vidrio>}
+
+      {paso === 2 && !dibujo && <Vidrio style={{ gap: 12 }}>
         {render ? <Image source={{ uri: render }} style={{ width: '100%', aspectRatio: 1, borderRadius: radius.sm }} contentFit="contain" accessibilityLabel="Render del mueble" />
           : !ocupado && <T v="chico">No hay render; podés cotizar igual.</T>}
         <Campo value={cambio} onChangeText={setCambio} placeholder="Pedir un cambio (ej.: tiradores negros, sin alacena del medio)" />
