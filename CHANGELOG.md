@@ -1,5 +1,8 @@
 # Changelog
 
+## v13 — 07/12/2026
+- **Render exacto sobre la foto del lugar (sin IA):** en el paso Render de Nuevo trabajo, cada foto de pared muestra el mueble dibujado en perspectiva con sus medidas, puertas, cajones y hueco de microondas reales (secciones de abajo hacia arriba). Se tocan una vez las 4 esquinas de donde va el mueble (abajo a la altura del piso) y quedan guardadas (cotizador v85, `guardar_puntos`). Sin costo y sin límite de vueltas; la IA cambiaba puertas y medidas.
+
 ## v11 — 11/11/2026
 Replica los cambios de la web del 11/11 (sin tocar el backend).
 - **Vista previa del diseño** en el asistente y en Nuevo trabajo: tarjeta de vidrio con pestañas Render / Plano técnico / Plano subido y el precio sin IVA y en USD. En el teléfono va arriba; en tablet horizontal, al costado (55% / 45%).
