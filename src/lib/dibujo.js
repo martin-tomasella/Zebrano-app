@@ -77,3 +77,10 @@ export function formas(pts, mods, iw) {
   }
   return { formas: out, W, H };
 }
+
+// Silueta del mueble (un polígono por módulo, en px de la foto): recorte del render fotorrealista sobre la foto original.
+export function contornos(pts, mods) {
+  const { cajas, W, H } = layoutPared(mods);
+  const P = homografia(pts), q = (x, y) => P(x / W, y / H).map((v) => v.toFixed(1)).join(",");
+  return cajas.map((c) => [q(c.x, c.y), q(c.x + c.w, c.y), q(c.x + c.w, c.y + c.h), q(c.x, c.y + c.h)].join(" "));
+}
