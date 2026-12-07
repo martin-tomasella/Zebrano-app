@@ -59,7 +59,7 @@ export default function NuevoTrabajo() {
   const [svg, setSvg] = useState<string | null>(null);
   const [render, setRender] = useState<string | null>(null);
   // v13: con fotos del lugar el cotizador no genera imagen; se dibuja el diseño exacto sobre cada foto
-  const [dibujo, setDibujo] = useState<{ fotos: string[]; sup: Record<string, Pt[] | null> } | null>(null);
+  const [dibujo, setDibujo] = useState<{ fotos: string[]; sup: Record<string, Pt[] | null>; fr: Record<string, { render?: string } | null> } | null>(null);
   const [cambio, setCambio] = useState('');
   const [cot, setCot] = useState<{ respuesta: string; resumen?: Resumen } | null>(null);
   const [ot, setOt] = useState<{ respuesta?: string } | null>(null);
@@ -102,8 +102,8 @@ export default function NuevoTrabajo() {
     if (!conCambio) await guardar();
     setPaso(2);
     try {
-      const d = await cotizador<{ render_url: string | null; dibujo?: boolean; fotos_lugar?: string[]; superposicion?: Record<string, Pt[] | null> }>({ accion: 'render', sesion_id: sid, cambio: conCambio ? cambio : undefined });
-      if (d.dibujo) { setDibujo({ fotos: d.fotos_lugar ?? [], sup: d.superposicion ?? {} }); setRender(null); }
+      const d = await cotizador<{ render_url: string | null; dibujo?: boolean; fotos_lugar?: string[]; superposicion?: Record<string, Pt[] | null>; fotorrealista?: Record<string, { render?: string } | null> }>({ accion: 'render', sesion_id: sid, cambio: conCambio ? cambio : undefined });
+      if (d.dibujo) { setDibujo({ fotos: d.fotos_lugar ?? [], sup: d.superposicion ?? {}, fr: d.fotorrealista ?? {} }); setRender(null); }
       else { setDibujo(null); setRender(d.render_url); }
       setCambio('');
     } catch (e) { setError(`${(e as Error).message} Podés cotizar igual.`); }
@@ -254,7 +254,7 @@ export default function NuevoTrabajo() {
         {dibujo.fotos.map((u, i) => {
           const paredes = [...new Set(modulos.map((m) => m.pared || ''))];
           const ms = dibujo.fotos.length === 1 ? modulos : modulos.filter((m) => (m.pared || '') === paredes[i]);
-          return ms.length ? <DibujoSobreFoto key={u} sid={sid} url={u} mods={ms} n={i + 1} puntosIni={dibujo.sup[u]} /> : null;
+          return ms.length ? <DibujoSobreFoto key={u} sid={sid} url={u} mods={ms} n={i + 1} puntosIni={dibujo.sup[u]} fotoIni={dibujo.fr[u]?.render} /> : null;
         })}
         <Boton icono="calculator-variant-outline" texto="Cotizar" disabled={!!ocupado} onPress={() => cotizar(false)} />
         <T v="chico">Para cambiar puertas, cajones o medidas volvé al paso 2: el dibujo sale del diseño.</T>
