@@ -59,6 +59,7 @@ export default function NuevoTrabajo() {
   const [svg, setSvg] = useState<string | null>(null);
   const [render, setRender] = useState<string | null>(null);
   // v13: con fotos del lugar el cotizador no genera imagen; se dibuja el diseño exacto sobre cada foto
+  const [turnoRender, setTurnoRender] = useState(0); // v19: las paredes se renderizan solas, de a una
   const [dibujo, setDibujo] = useState<{ fotos: string[]; sup: Record<string, Pt[] | null>; fr: Record<string, { render?: string } | null> } | null>(null);
   const [cambio, setCambio] = useState('');
   const [cot, setCot] = useState<{ respuesta: string; resumen?: Resumen } | null>(null);
@@ -103,7 +104,7 @@ export default function NuevoTrabajo() {
     setPaso(2);
     try {
       const d = await cotizador<{ render_url: string | null; dibujo?: boolean; fotos_lugar?: string[]; superposicion?: Record<string, Pt[] | null>; fotorrealista?: Record<string, { render?: string } | null> }>({ accion: 'render', sesion_id: sid, cambio: conCambio ? cambio : undefined });
-      if (d.dibujo) { setDibujo({ fotos: d.fotos_lugar ?? [], sup: d.superposicion ?? {}, fr: d.fotorrealista ?? {} }); setRender(null); }
+      if (d.dibujo) { setTurnoRender(0); setDibujo({ fotos: d.fotos_lugar ?? [], sup: d.superposicion ?? {}, fr: d.fotorrealista ?? {} }); setRender(null); }
       else { setDibujo(null); setRender(d.render_url); }
       setCambio('');
     } catch (e) { setError(`${(e as Error).message} Podés cotizar igual.`); }
@@ -254,10 +255,11 @@ export default function NuevoTrabajo() {
         {dibujo.fotos.map((u, i) => {
           const paredes = [...new Set(modulos.map((m) => m.pared || ''))];
           const ms = dibujo.fotos.length === 1 ? modulos : modulos.filter((m) => (m.pared || '') === paredes[i]);
-          return ms.length ? <DibujoSobreFoto key={u} sid={sid} url={u} mods={ms} n={i + 1} puntosIni={dibujo.sup[u]} fotoIni={dibujo.fr[u]?.render} /> : null;
-        })}
+          return ms.length ? { u, i, ms } : null;
+        }).filter((x) => x !== null).map((x, k) => <DibujoSobreFoto key={x.u} sid={sid} url={x.u} mods={x.ms} n={x.i + 1} fotoIni={dibujo.fr[x.u]?.render}
+          turno={turnoRender === k} onListo={() => setTurnoRender(k + 1)} />)}
         <Boton icono="calculator-variant-outline" texto="Cotizar" disabled={!!ocupado} onPress={() => cotizar(false)} />
-        <T v="chico">Para cambiar puertas, cajones o medidas volvé al paso 2: el dibujo sale del diseño.</T>
+        <T v="chico">Para cambiar puertas, cajones o medidas volvé al paso 2: el render sale del diseño.</T>
       </Vidrio>}
 
       {paso === 2 && !dibujo && <Vidrio style={{ gap: 12 }}>

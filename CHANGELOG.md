@@ -1,5 +1,8 @@
 # Changelog
 
+## v19 — 08/12/2026
+- **Sin marcar nada:** en el paso Render las paredes se generan solas, de a una. El cotizador (v90) le pasa a la IA (FLUX.2 klein 9b, Cloudflare gratis) la foto del lugar y el plano de frente exacto de la pared, y la IA coloca el mueble. "Rehacer render" da otra versión.
+
 ## v18 — 08/12/2026
 - **Marcar con dos toques:** el arrastre no andaba con el S Pen ni con el dedo. Ahora se toca la esquina de arriba a la izquierda y la de abajo a la derecha del mueble (con lápiz o dedo); otro toque corrige la esquina más cercana. Las coordenadas se toman del contenedor de la foto (antes podían salir relativas a la imagen interna).
 
