@@ -2,7 +2,7 @@
 // (layoutPared, homografia, seccionesDe, frentes): misma ubicación que el plano técnico. Tipos en dibujo.d.ts.
 
 export function layoutPared(mods) {
-  const esAlac = (m) => /alacena|a[eé]reo/i.test(`${m.familia ?? ""} ${m.nombre ?? ""}`);
+  const esAlac = (m) => Number(m.alto_mm) < 1500 && /alacena|a[eé]reo/i.test(`${m.familia ?? ""} ${m.nombre ?? ""}`); // v16: "Torre ... + alacena" es columna
   const colTop = Math.max(0, ...mods.filter((m) => !esAlac(m) && Number(m.alto_mm) >= 1500).map((m) => Number(m.alto_mm)));
   let xA = 0, xB = 0;
   const cajas = [];

@@ -3,7 +3,8 @@
 // Las esquinas se guardan en el cotizador (accion guardar_puntos) y la web usa las mismas (contexto_extra.superposicion).
 // El render fotorrealista ya viene compuesto del servidor (foto original + mueble), se muestra como imagen común.
 import { useEffect, useMemo, useState } from 'react';
-import { View, Pressable, Image as RNImage } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { View, Image as RNImage } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Polygon, Polyline, Circle } from 'react-native-svg';
 import { cotizador } from '@/lib/supabase';
@@ -29,6 +30,7 @@ export default function DibujoSobreFoto({ sid, url, mods, n, puntosIni, fotoIni 
   const [ver, setVer] = useState<'dibujo' | 'foto'>(fotoIni && puntosIni?.length === 4 ? 'foto' : 'dibujo');
   const [generando, setGenerando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ubicando, setUbicando] = useState(false);
   useEffect(() => { RNImage.getSize(url, (w, h) => setTam([w, h]), () => setTam(null)); }, [url]);
   const { W, H } = useMemo(() => layoutPared(mods), [mods]);
   const dibujo = useMemo(() => (tam && pts.length === 4 ? formas(pts, mods, tam[0]).formas : []), [tam, pts, mods]);
@@ -42,21 +44,40 @@ export default function DibujoSobreFoto({ sid, url, mods, n, puntosIni, fotoIni 
   const guardar = (p: Pt[] | null) => { cotizador({ accion: 'guardar_puntos', sesion_id: sid, url, puntos: p }).catch(() => undefined); };
   const poner = (p: Pt[]) => { setPts(p); setFoto(null); setVer('dibujo'); guardar(p); };
   useEffect(() => { if (tam && pts.length !== 4) poner(automatico(tam[0], tam[1], W, H)); }, [tam, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
+  // v16: el cotizador ubica el mueble mirando la foto (Gemini, gratis); la heurística queda solo de respaldo.
+  const reubicar = async () => {
+    setUbicando(true); setError(null);
+    try { const d = await cotizador<{ puntos: Pt[] }>({ accion: 'ubicar', sesion_id: sid, url }); setPts(d.puntos); setFoto(null); setVer('dibujo'); }
+    catch (e) { setError((e as Error).message); }
+    finally { setUbicando(false); }
+  };
   // Un toque mueve la esquina más cercana a ese punto.
+  // Arrastrar el dedo de una esquina a la opuesta encuadra todo el mueble en ese rectángulo.
+  const encuadrar = (a: Pt, x: number, y: number) => {
+    if (!tam || !ancho || conFoto || Math.hypot(x - a[0], y - a[1]) < 20) return;
+    const k = tam[0] / ancho, x0 = Math.min(a[0], x) * k, x1 = Math.max(a[0], x) * k, y0 = Math.min(a[1], y) * k, y1 = Math.max(a[1], y) * k;
+    poner([[x0, y1], [x1, y1], [x1, y0], [x0, y0]]);
+  };
   const tocar = (x: number, y: number) => {
     if (!tam || !ancho || pts.length !== 4 || conFoto) return;
     const k = tam[0] / ancho, q: Pt = [x * k, y * k];
     const i = pts.reduce((b, p, j) => (Math.hypot(p[0] - q[0], p[1] - q[1]) < Math.hypot(pts[b][0] - q[0], pts[b][1] - q[1]) ? j : b), 0);
     poner(pts.map((p, j) => (j === i ? q : p)));
   };
+  // Gesture handler (no el responder de RN) para que el arrastre no lo tome el scroll de la pantalla.
+  const gesto = Gesture.Exclusive(
+    Gesture.Pan().runOnJS(true).minDistance(12).enabled(!conFoto).onEnd((e) => encuadrar([e.x - e.translationX, e.y - e.translationY], e.x, e.y)),
+    Gesture.Tap().runOnJS(true).enabled(!conFoto).onEnd((e) => tocar(e.x, e.y)),
+  );
   const r = tam ? Math.max(6, tam[0] / 120) : 6;
   return (
     <View style={{ gap: 6 }}>
       <T v="chico">
         Pared {n}: {(W / 1000).toLocaleString('es-AR')} m × {(H / 1000).toLocaleString('es-AR')} m.{' '}
-        {conFoto ? 'Render fotorrealista sobre la foto.' : 'Dibujo con las medidas exactas. Si no calza, tocá donde va una esquina y se mueve la más cercana.'}
+        {conFoto ? 'Render fotorrealista sobre la foto.' : 'Si no calza: arrastrá el dedo de una esquina a la otra de donde va el mueble, o tocá para mover la esquina más cercana.'}
       </T>
-      <Pressable onLayout={(e) => setAncho(e.nativeEvent.layout.width)} onPress={(e) => tocar(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+      <GestureDetector gesture={gesto}>
+      <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         accessibilityLabel={`Foto de la pared ${n}`} accessibilityHint="Tocá para mover la esquina más cercana del mueble">
         {tam && ancho > 0 && <View style={{ width: ancho, height: ancho * tam[1] / tam[0], borderRadius: radius.sm, overflow: 'hidden' }}>
           <Image source={{ uri: conFoto ? foto! : url }} style={{ width: '100%', height: '100%' }} contentFit="fill" />
@@ -67,12 +88,14 @@ export default function DibujoSobreFoto({ sid, url, mods, n, puntosIni, fotoIni 
             {pts.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={r} fill={c.primario} stroke={c.sobrePrimario} strokeWidth={r / 3} />)}
           </Svg>}
         </View>}
-      </Pressable>
+      </View>
+      </GestureDetector>
       {foto && pts.length === 4 && <Segmentado valor={ver} onChange={setVer} opciones={[['dibujo', 'Dibujo exacto'], ['foto', 'Fotorrealista']]} />}
       {pts.length === 4 && (generando ? <Cargando texto="Generando el render fotorrealista (hasta 1 minuto)…" />
         : <Boton chico tipo="secundario" icono="image-auto-adjust" texto={foto ? 'Rehacer render fotorrealista' : 'Render fotorrealista'} onPress={fotorrealista} />)}
       {error && <Aviso tono="error" texto={error} />}
-      {tam && !conFoto && <Boton chico tipo="quiet" icono="refresh" texto="Posición automática" onPress={() => poner(automatico(tam[0], tam[1], W, H))} />}
+      {tam && !conFoto && (ubicando ? <Cargando texto="Ubicando el mueble en la foto…" />
+        : <Boton chico tipo="quiet" icono="refresh" texto="Ubicar automáticamente" onPress={reubicar} />)}
     </View>
   );
 }
