@@ -1,11 +1,10 @@
-// Mueble sobre la foto de una pared. v17: se marca UNA vez dónde va (arrastrando el dedo sobre la foto a pantalla completa,
-// de una esquina del mueble a la opuesta), se ve el dibujo exacto con sus medidas y al tocar "Listo" se genera solo el render
+// Mueble sobre la foto de una pared. v18: se marca UNA vez dónde va (dos toques sobre la foto a pantalla completa:
+// esquina de arriba a la izquierda y de abajo a la derecha del mueble), se ve el dibujo exacto con sus medidas y al tocar "Listo" se genera solo el render
 // fotorrealista (compuesto en el servidor: foto original + mueble). Las esquinas se guardan en el cotizador (guardar_puntos).
 import { useEffect, useMemo, useState } from 'react';
-import { View, Modal, Image as RNImage, useWindowDimensions } from 'react-native';
+import { View, Modal, Pressable, Image as RNImage, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import { Image } from 'expo-image';
-import Svg, { Polygon, Polyline } from 'react-native-svg';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Svg, { Polygon, Polyline, Circle } from 'react-native-svg';
 import { cotizador } from '@/lib/supabase';
 import { formas, layoutPared, desdeCaja, type ModDibujo, type Pt } from '@/lib/dibujo';
 import { T, Boton, Segmentado, Aviso, Cargando } from '@/components/ui';
@@ -32,6 +31,7 @@ export default function DibujoSobreFoto({ sid, url, mods, n, puntosIni, fotoIni 
   const [ver, setVer] = useState<'dibujo' | 'foto'>(foto ? 'foto' : 'dibujo');
   const [marcando, setMarcando] = useState(false);
   const [marca, setMarca] = useState<Pt[]>([]);
+  const [toques, setToques] = useState<Pt[]>([]); // v18: dos toques (esquina de arriba a la izquierda y de abajo a la derecha), en píxeles de la foto
   const [generando, setGenerando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { RNImage.getSize(url, (w, h) => setTam([w, h]), () => setTam(null)); }, [url]);
@@ -53,10 +53,15 @@ export default function DibujoSobreFoto({ sid, url, mods, n, puntosIni, fotoIni 
 
   // Foto a pantalla completa para marcar (sin scroll que robe el gesto).
   const fw = tam ? Math.min(pantalla.width - 24, (pantalla.height * 0.72) * tam[0] / tam[1]) : 0, fh = tam ? fw * tam[1] / tam[0] : 0, k = tam && fw ? tam[0] / fw : 1;
-  const desde = useMemo(() => ({ x: 0, y: 0 }), []);
-  const gesto = Gesture.Pan().runOnJS(true).minDistance(0)
-    .onBegin((e) => { desde.x = e.x; desde.y = e.y; })
-    .onUpdate((e) => { if (Math.abs(e.x - desde.x) > 8 && Math.abs(e.y - desde.y) > 8) setMarca(desdeCaja(desde.x * k, desde.y * k, e.x * k, e.y * k, mods)); });
+  // v18: dos toques en vez de arrastrar (el arrastre no andaba con el S Pen). El hijo tiene pointerEvents="none", así
+  // el que recibe el toque es el Pressable (mismo tamaño que la foto) y locationX/Y son relativos a la foto.
+  const tocar = (e: GestureResponderEvent) => {
+    const q: Pt = [e.nativeEvent.locationX * k, e.nativeEvent.locationY * k];
+    const t = toques.length >= 2 ? [toques[0], toques[1]].sort((a, b) => Math.hypot(a[0] - q[0], a[1] - q[1]) - Math.hypot(b[0] - q[0], b[1] - q[1])).slice(1).concat([q]) : [...toques, q];
+    setToques(t);
+    setMarca(t.length === 2 ? desdeCaja(t[0][0], t[0][1], t[1][0], t[1][1], mods) : []);
+  };
+  const abrir = () => { setToques([]); setMarca([]); setMarcando(true); };
 
   const conFoto = ver === 'foto' && !!foto;
   return (
@@ -72,26 +77,29 @@ export default function DibujoSobreFoto({ sid, url, mods, n, puntosIni, fotoIni 
       {generando && <Cargando texto="Generando el render fotorrealista (hasta 1 minuto)…" />}
       {error && <Aviso tono="error" texto={error} />}
       {!generando && (pts.length !== 4
-        ? <Boton icono="gesture-tap" texto="Marcar dónde va el mueble" onPress={() => { setMarca([]); setMarcando(true); }} />
+        ? <Boton icono="gesture-tap" texto="Marcar dónde va el mueble" onPress={abrir} />
         : <View style={{ gap: 4 }}>
           {!foto && <Boton chico tipo="secundario" icono="image-auto-adjust" texto="Generar render fotorrealista" onPress={fotorrealista} />}
-          <Boton chico tipo="quiet" icono="gesture-tap" texto="Volver a marcar dónde va" onPress={() => { setMarca([]); setMarcando(true); }} />
+          <Boton chico tipo="quiet" icono="gesture-tap" texto="Volver a marcar dónde va" onPress={abrir} />
         </View>)}
 
       <Modal visible={marcando} animationType="fade" onRequestClose={() => setMarcando(false)}>
-        <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.respaldo, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 12 }}>
-          <T style={{ textAlign: 'center' }}>Pared {n}: arrastrá el dedo desde una esquina del mueble hasta la esquina opuesta.</T>
-          {tam && <GestureDetector gesture={gesto}>
-            <View style={{ width: fw, height: fh }}>
+        <View style={{ flex: 1, backgroundColor: c.respaldo, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 12 }}>
+          <T style={{ textAlign: 'center' }}>Pared {n}: {toques.length === 0 ? 'tocá la esquina de ARRIBA A LA IZQUIERDA del mueble.' : toques.length === 1 ? 'ahora tocá la esquina de ABAJO A LA DERECHA del mueble.' : 'si no calza, tocá de nuevo cerca de la esquina a corregir.'}</T>
+          {tam && <Pressable onPress={tocar} style={{ width: fw, height: fh }} accessibilityLabel={`Foto de la pared ${n} para marcar el mueble`}>
+            <View style={{ width: fw, height: fh }} pointerEvents="none">
               <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} contentFit="fill" />
               {marca.length === 4 && <Dibujo tam={tam} pts={marca} mods={mods} />}
+              {marca.length !== 4 && toques.length > 0 && <Svg viewBox={`0 0 ${tam[0]} ${tam[1]}`} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}>
+                {toques.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={tam[0] / 60} fill={c.primario} stroke={c.sobrePrimario} strokeWidth={tam[0] / 250} />)}
+              </Svg>}
             </View>
-          </GestureDetector>}
+          </Pressable>}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Boton tipo="quiet" texto="Cancelar" onPress={() => setMarcando(false)} />
             <Boton icono="check" texto="Listo, generar render" disabled={marca.length !== 4} onPress={listo} />
           </View>
-        </GestureHandlerRootView>
+        </View>
       </Modal>
     </View>
   );

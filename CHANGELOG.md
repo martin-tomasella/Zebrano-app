@@ -1,5 +1,8 @@
 # Changelog
 
+## v18 — 08/12/2026
+- **Marcar con dos toques:** el arrastre no andaba con el S Pen ni con el dedo. Ahora se toca la esquina de arriba a la izquierda y la de abajo a la derecha del mueble (con lápiz o dedo); otro toque corrige la esquina más cercana. Las coordenadas se toman del contenedor de la foto (antes podían salir relativas a la imagen interna).
+
 ## v17 — 08/12/2026
 - **Marcás una vez dónde va el mueble y sale el render:** en cada pared, "Marcar dónde va el mueble" abre la foto a pantalla completa; se arrastra el dedo de una esquina del mueble a la opuesta (se ve el dibujo exacto mientras tanto) y "Listo, generar render" genera solo el render fotorrealista. Se sacan la ubicación automática y el arrastre sobre la foto en la pantalla con scroll (lo disparaba el scroll). Cotizador v89.
 
