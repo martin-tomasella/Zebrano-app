@@ -7,3 +7,4 @@ export function layoutPared(mods: ModDibujo[]): { cajas: { m: ModDibujo; x: numb
 export function homografia(pts: Pt[]): (u: number, v: number) => Pt;
 export function formas(pts: Pt[], mods: ModDibujo[], iw: number): { formas: Forma[]; W: number; H: number };
 export function contornos(pts: Pt[], mods: ModDibujo[]): string[];
+export function desdeCaja(x0: number, y0: number, x1: number, y1: number, mods: ModDibujo[]): Pt[];

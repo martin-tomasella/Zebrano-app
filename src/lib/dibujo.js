@@ -84,3 +84,13 @@ export function contornos(pts, mods) {
   const P = homografia(pts), q = (x, y) => P(x / W, y / H).map((v) => v.toFixed(1)).join(",");
   return cajas.map((c) => [q(c.x, c.y), q(c.x + c.w, c.y), q(c.x + c.w, c.y + c.h), q(c.x, c.y + c.h)].join(" "));
 }
+
+// v17: rectángulo que el usuario marca sobre la foto (solo los muebles, en píxeles) -> 4 esquinas del dibujo completo
+// (0..W, piso..H). Si son alacenas colgadas, el piso se extrapola con la misma escala.
+export function desdeCaja(x0, y0, x1, y1, mods) {
+  const { cajas, H } = layoutPared(mods);
+  const lo = Math.min(...cajas.map((c) => c.y)), hi = Math.max(...cajas.map((c) => c.y + c.h));
+  const X0 = Math.min(x0, x1), X1 = Math.max(x0, x1), Y0 = Math.min(y0, y1), Y1 = Math.max(y0, y1), sy = (Y1 - Y0) / Math.max(1, hi - lo);
+  const piso = Y1 + lo * sy, techo = Y0 - (H - hi) * sy;
+  return [[X0, piso], [X1, piso], [X1, techo], [X0, techo]];
+}

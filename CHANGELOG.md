@@ -1,5 +1,8 @@
 # Changelog
 
+## v17 — 08/12/2026
+- **Marcás una vez dónde va el mueble y sale el render:** en cada pared, "Marcar dónde va el mueble" abre la foto a pantalla completa; se arrastra el dedo de una esquina del mueble a la opuesta (se ve el dibujo exacto mientras tanto) y "Listo, generar render" genera solo el render fotorrealista. Se sacan la ubicación automática y el arrastre sobre la foto en la pantalla con scroll (lo disparaba el scroll). Cotizador v89.
+
 ## v16 — 08/12/2026
 - **Ubicación automática mirando la foto:** el cotizador (v88) ubica el mueble en cada foto con Gemini (gratis); "Ubicar automáticamente" lo vuelve a pedir.
 - **Corrección rápida:** arrastrar el dedo de una esquina a la opuesta encuadra todo el mueble ahí; un toque sigue moviendo la esquina más cercana.
