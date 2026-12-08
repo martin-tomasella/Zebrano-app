@@ -1,5 +1,9 @@
 # Changelog
 
+## v15 — 08/12/2026
+- **El dibujo sobre la foto aparece solo:** ya no hay que marcar esquinas. Cada pared muestra el mueble en una posición automática (apoyado en el piso, centrado). Si no calza, un toque en la foto lleva ahí la esquina más cercana; "Posición automática" vuelve al inicio.
+- **El render fotorrealista se ve en la app:** el cotizador (v87) devuelve la imagen ya compuesta (foto original + mueble renderizado); la app la muestra como imagen común en vez de recortarla en SVG.
+
 ## v14 — 07/12/2026
 - **Render fotorrealista desde el dibujo aprobado:** con las 4 esquinas marcadas, cada pared tiene el botón "Render fotorrealista". El cotizador (v86, accion `fotorrealista`) manda la foto con el dibujo exacto a la IA con intensidad baja (Cloudflare gratis, después Gemini y kontext) y la app muestra el resultado recortado a la silueta del mueble sobre la foto original, así el fondo queda idéntico. Selector "Dibujo exacto / Fotorrealista" para comparar.
 
