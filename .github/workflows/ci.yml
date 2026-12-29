@@ -11,7 +11,7 @@ jobs:
     name: TypeScript Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'npm' }
       - run: npm ci
@@ -23,7 +23,7 @@ jobs:
     needs: typecheck
     if: github.ref == 'refs/heads/develop'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'npm' }
       - run: npm install -g eas-cli
@@ -39,7 +39,7 @@ jobs:
     needs: typecheck
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'npm' }
       - run: npm install -g eas-cli
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { token: '${{ secrets.GITHUB_TOKEN }}' }
       - name: Update CONTEXT.md timestamp
         run: |
